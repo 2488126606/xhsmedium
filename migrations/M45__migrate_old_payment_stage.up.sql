@@ -26,7 +26,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- ============================================================
 -- 步骤 0：创建辅助临时表，用于记录迁移前后的订单 ID 和状态
 -- ============================================================
-CREATE TABLE IF NOT EXISTS _m45_migration_log (
+CREATE TABLE _m45_migration_log (
   id INT AUTO_INCREMENT PRIMARY KEY,
   order_id VARCHAR(64) NOT NULL,
   old_payment_stage VARCHAR(64),

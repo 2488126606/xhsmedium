@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { apiClient } from '@/shared/api/apiClient';
 import { listAssignableSalesUsers, listSourceAccounts, listSourcePosts, type CatalogOption } from '@/shared/api/catalog';
 import { DraftFormShell, ImageUploadField, clearDraft, saveDraft } from '@/shared/components/forms';
+import { useResponsiveBreakpoint } from '@/shared/hooks/useResponsiveBreakpoint';
 import { useSubmitLock } from '@/shared/hooks/useSubmitLock';
 import { mapPlatformToKey, platformKeyToDisplay } from '@/shared/utils/platform-key';
 
@@ -16,6 +17,7 @@ type DispatchMode = 0 | 1;
 
 export default function OperationLeadNewPage() {
   const [form] = Form.useForm();
+  const { isMobile } = useResponsiveBreakpoint();
   const { submitting, run } = useSubmitLock();
   const router = useRouter();
   const accountId = Form.useWatch('accountId', form);
@@ -157,14 +159,15 @@ export default function OperationLeadNewPage() {
   const salesRequired = isDispatched !== 1;
 
   return (
-    <Space direction="vertical" size={16} className="page-stack">
+    <Space direction="vertical" size={16} className="page-stack mobile-entry-page">
       <div>
         <Typography.Title level={2}>客资录入</Typography.Title>
         <Typography.Paragraph type="secondary">录入客户来源和联系方式，并决定是否分给销售跟进。</Typography.Paragraph>
       </div>
-      <Card>
+      <Card className="mobile-entry-card">
         <DraftFormShell draftKey={DRAFT_KEY} form={form}>
           <Form
+            className="mobile-entry-form"
             form={form}
             layout="vertical"
             onFinish={submit}
@@ -183,7 +186,7 @@ export default function OperationLeadNewPage() {
                   onChange={(event) => setPasteText(event.target.value)}
                   placeholder={`平台：小红书\n账号：屿森\n客户昵称：慧妮\n联系方式：二维码\n地区：江苏\n需求备注：sci`}
                 />
-                <div style={{ marginTop: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <div className="lead-paste-actions" style={{ marginTop: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <details style={{ fontSize: 13 }}>
                     <summary style={{ cursor: 'pointer', color: '#1677ff', userSelect: 'none' }}>
                       查看输入示例
@@ -219,6 +222,7 @@ export default function OperationLeadNewPage() {
                   <Button onClick={parsePastedLead}>识别</Button>
                 </div>
               </Form.Item>
+              <div className="mobile-form-section-title full-row">来源信息</div>
               <Form.Item name="platform" label="来源平台" initialValue="xiaohongshu" rules={[{ required: true, message: '请选择平台' }]}>
                 <Select
                   options={[
@@ -248,6 +252,7 @@ export default function OperationLeadNewPage() {
                   options={posts.map((item) => ({ label: item.name, value: item.id }))}
                 />
               </Form.Item>
+              <div className="mobile-form-section-title full-row">分配设置</div>
               <Form.Item
                 name="isDispatched"
                 label="是否分流"
@@ -327,6 +332,7 @@ export default function OperationLeadNewPage() {
                   }}
                 />
               </Form.Item>
+              <div className="mobile-form-section-title full-row">客户信息</div>
               <Form.Item name="nickname" label="客户昵称">
                 <Input placeholder="客户昵称" />
               </Form.Item>
@@ -343,10 +349,17 @@ export default function OperationLeadNewPage() {
                 <ImageUploadField bucket="lead-captures" listenGlobalPaste />
               </Form.Item>
             </div>
-            <Button type="primary" htmlType="submit" loading={submitting}>提交客资</Button>
+            <Button className="desktop-entry-submit" type="primary" htmlType="submit" loading={submitting}>提交客资</Button>
           </Form>
         </DraftFormShell>
       </Card>
+      {isMobile ? (
+        <div className="mobile-fixed-submit">
+          <Button block type="primary" loading={submitting} onClick={() => form.submit()}>
+            提交客资
+          </Button>
+        </div>
+      ) : null}
       <Modal
         open={submitted}
         title="客资录入成功"

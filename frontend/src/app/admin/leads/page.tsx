@@ -12,6 +12,7 @@ import {
   Form,
   Input,
   Modal,
+  Pagination,
   Popconfirm,
   Row,
   Select,
@@ -949,15 +950,71 @@ export default function AdminLeadsPage() {
               ),
               children: (
                 <Spin spinning={loading}>
-                  <Table<Lead>
-                    rowKey="id"
-                    columns={columns}
-                    dataSource={items}
-                    pagination={tablePagination}
-                    scroll={{ x: 1400 }}
-                    onChange={handleTableChange}
-                    locale={{ emptyText: <Empty description={error ? '客资加载失败' : '暂无客资'} /> }}
-                  />
+                  {isMobile ? (
+                    <>
+                      <div className="mobile-record-list">
+                        {items.map((lead) => {
+                          const addMeta = lead.addStatus ? getStatusMeta('addStatus', lead.addStatus) : null;
+                          const processMeta = lead.processStatus ? getStatusMeta('processStatus', lead.processStatus) : null;
+                          const collaborationMeta = lead.collaborationStatus && lead.collaborationStatus !== 'none'
+                            ? getStatusMeta('collaborationStatus', lead.collaborationStatus)
+                            : null;
+                          return (
+                            <Card key={lead.id} size="small" className="mobile-record-card" title={lead.customerName || '未命名客户'} extra={<Tag>{lead.platform || '未知平台'}</Tag>}>
+                              <div className="mobile-record-grid">
+                                <div className="mobile-record-field"><span>联系方式</span><strong>{lead.contact || '-'}</strong></div>
+                                <div className="mobile-record-field"><span>来源账号</span><strong>{lead.sourceAccountName || '-'}</strong></div>
+                                <div className="mobile-record-field full-span"><span>来源作品</span><strong>{lead.sourcePostTitle || '-'}</strong></div>
+                                <div className="mobile-record-field"><span>所属运营</span><strong>{lead.operatorName || '-'}</strong></div>
+                                <div className="mobile-record-field"><span>分配销售</span><strong>{lead.salesName || '未分配'}</strong></div>
+                              </div>
+                              <Space wrap size={5} style={{ marginTop: 9 }}>
+                                {addMeta ? <Tag color={addMeta.color}>{addMeta.label}</Tag> : null}
+                                {processMeta ? <Tag color={processMeta.color}>{processMeta.label}</Tag> : null}
+                                {collaborationMeta ? <Tag color={collaborationMeta.color}>{collaborationMeta.label}</Tag> : null}
+                              </Space>
+                              <Typography.Text type="secondary" className="mobile-record-footnote">
+                                最后更新：{formatDate(lead.updatedAt)}
+                              </Typography.Text>
+                              <Space wrap size={6} className="mobile-record-actions">
+                                <Button size="small" icon={<SwapOutlined />} onClick={() => openReassign(lead)}>改派</Button>
+                                <Button size="small" icon={<HistoryOutlined />} onClick={() => openFollowRecords(lead)}>跟进记录</Button>
+                                <Popconfirm
+                                  title="确定删除该客资？"
+                                  description="删除后不可恢复，操作会写入审计日志。"
+                                  okText="删除"
+                                  cancelText="取消"
+                                  okButtonProps={{ danger: true }}
+                                  onConfirm={() => confirmDelete(lead)}
+                                >
+                                  <Button size="small" danger icon={<DeleteOutlined />}>删除</Button>
+                                </Popconfirm>
+                              </Space>
+                            </Card>
+                          );
+                        })}
+                        {!loading && items.length === 0 ? <Empty description={error ? '客资加载失败' : '暂无客资'} /> : null}
+                      </div>
+                      <Pagination
+                        simple
+                        current={page}
+                        pageSize={pageSize}
+                        total={total}
+                        onChange={(nextPage) => void loadLeads(nextPage, pageSize)}
+                        style={{ marginTop: 10 }}
+                      />
+                    </>
+                  ) : (
+                    <Table<Lead>
+                      rowKey="id"
+                      columns={columns}
+                      dataSource={items}
+                      pagination={tablePagination}
+                      scroll={{ x: 1400 }}
+                      onChange={handleTableChange}
+                      locale={{ emptyText: <Empty description={error ? '客资加载失败' : '暂无客资'} /> }}
+                    />
+                  )}
                 </Spin>
               ),
             },
@@ -970,14 +1027,38 @@ export default function AdminLeadsPage() {
               ),
               children: (
                 <Spin spinning={aggregatesLoading}>
-                  <Table<AdminLeadPostAggregate>
-                    rowKey="postId"
-                    columns={postAggregateColumns}
-                    dataSource={postAggregates}
-                    pagination={false}
-                    scroll={{ x: 1000 }}
-                    locale={{ emptyText: <Empty description="暂无聚合数据" /> }}
-                  />
+                  {isMobile ? (
+                    <div className="mobile-record-list">
+                      {postAggregates.map((record, index) => {
+                        const ratio = postAggregateTotal > 0 ? (record.leadCount / postAggregateTotal) * 100 : 0;
+                        return (
+                          <Card
+                            key={record.postId}
+                            size="small"
+                            className="mobile-record-card"
+                            title={<><Tag color={index < 3 ? 'magenta' : 'default'}>#{index + 1}</Tag>{record.postTitle}</>}
+                            extra={<strong className="mobile-record-success">{record.leadCount} 条</strong>}
+                          >
+                            <div className="mobile-record-grid">
+                              <div className="mobile-record-field"><span>平台</span><strong>{record.platform || '-'}</strong></div>
+                              <div className="mobile-record-field"><span>占比</span><strong>{ratio.toFixed(1)}%</strong></div>
+                              <div className="mobile-record-field full-span"><span>来源账号</span><strong>{record.accountName || '-'}</strong></div>
+                            </div>
+                          </Card>
+                        );
+                      })}
+                      {!aggregatesLoading && postAggregates.length === 0 ? <Empty description="暂无聚合数据" /> : null}
+                    </div>
+                  ) : (
+                    <Table<AdminLeadPostAggregate>
+                      rowKey="postId"
+                      columns={postAggregateColumns}
+                      dataSource={postAggregates}
+                      pagination={false}
+                      scroll={{ x: 1000 }}
+                      locale={{ emptyText: <Empty description="暂无聚合数据" /> }}
+                    />
+                  )}
                 </Spin>
               ),
             },

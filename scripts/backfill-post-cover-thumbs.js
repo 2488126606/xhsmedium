@@ -45,7 +45,15 @@ const pool = mysql.createPool({
   waitForConnections: true,
   connectionLimit: 5,
 });
-
+console.log({
+  host: process.env.MYSQL_HOST || '127.0.0.1',
+  port: Number(process.env.MYSQL_PORT || 3306),
+  user: process.env.MYSQL_USER || 'root',
+  password: process.env.MYSQL_PASSWORD || 'CfBaQYewNYSDiJZP',
+  database: process.env.MYSQL_DATABASE || 'lan_dual_role_system',
+  waitForConnections: true,
+  connectionLimit: 5,
+})
 main().catch((err) => {
   console.error('[post-cover-thumbs] failed:', err.message || err);
   process.exitCode = 1;

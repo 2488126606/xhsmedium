@@ -44,6 +44,7 @@ import { getStatusLabel } from '@/shared/constants/lead-status';
 import { paidStatusMeta, orderStatusMeta } from '@/shared/api/enums';
 import { platformKeyToDisplay } from '@/shared/utils/platform-key';
 import type { IntentionLevelCode } from '@/shared/types/leads';
+import { useResponsiveBreakpoint } from '@/shared/hooks/useResponsiveBreakpoint';
 const DEFAULT_PAGE_SIZE = 15;
 const PAGE_SIZE_OPTIONS = [15, 30, 50, 100];
 
@@ -227,6 +228,7 @@ export default function AdminPostsPage() {
   const [sort, setSort] = useState<SortState>({ field: 'leadsCount', order: 'descend' });
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
   const [suggestionDraft, setSuggestionDraft] = useState('');
+  const { isMobile } = useResponsiveBreakpoint();
   // A-② 修复（2026-06-23）：主管端帖子详情需要显示客户联系方式、销售分配、成交信息（不再脱敏）。
   // 客资明细沿用 leadRecords（保留 platform/createdAt 字段），并扩展 contactInfo / wechat / salesUserName。
   // 成交明细新增 orderRecords，调同一 sensitive-info 接口。
@@ -946,23 +948,87 @@ export default function AdminPostsPage() {
 
       {/* 主表格 */}
       <Card>
-        <Table<Post>
-          rowKey="id"
-          loading={loading}
-          columns={columns}
-          dataSource={items}
-          pagination={false}
-          scroll={{ x: 1600 }}
-          onChange={handleTableChange}
-          locale={{ emptyText: <Empty description="暂无作品" /> }}
-        />
+        {isMobile ? (
+          <Spin spinning={loading}>
+            {items.length > 0 ? (
+              <div className="mobile-record-list">
+                {items.map((row) => {
+                  const isPicked = Number(row.isSupervisorPicked || 0) === 1;
+                  const quality = row.supervisorQualityStatus || (isPicked ? 'excellent' : 'normal');
+                  const qualityMeta = getPostQualityMeta(quality);
+                  const isUnqualified = quality === 'unqualified';
+                  return (
+                    <Card
+                      key={row.id}
+                      size="small"
+                      className="mobile-record-card"
+                      title={row.postUrl ? <a href={row.postUrl} target="_blank" rel="noreferrer">{row.title}</a> : row.title}
+                      extra={<Tag color={row.platform?.includes('抖') ? 'blue' : 'red'}>{row.platform}</Tag>}
+                    >
+                      <Typography.Paragraph type="secondary" ellipsis={{ rows: 2 }} className="mobile-record-summary">
+                        {row.copywriting || '暂无文案'}
+                      </Typography.Paragraph>
+                      <div className="mobile-record-grid">
+                        <div className="mobile-record-field"><span>账号</span><strong>{row.accountName || '-'}</strong></div>
+                        <div className="mobile-record-field"><span>员工</span><strong>{row.employeeName || '-'}</strong></div>
+                        <div className="mobile-record-field"><span>类型</span><strong>{row.postType || '-'}</strong></div>
+                        <div className="mobile-record-field"><span>发布日期</span><strong>{formatDate(row.publishedAt)}</strong></div>
+                        <div className="mobile-record-field"><span>流量</span><strong>{row.metrics.traffic}</strong></div>
+                        <div className="mobile-record-field"><span>客资</span><strong className="mobile-record-success">{row.metrics.leadsCount}</strong></div>
+                      </div>
+                      <div className="mobile-metric-strip">
+                        <span>赞 {row.metrics.likes}</span>
+                        <span>评 {row.metrics.comments}</span>
+                        <span>藏 {row.metrics.favorites}</span>
+                        <span>转 {row.metrics.shares}</span>
+                      </div>
+                      {quality !== 'normal' ? <Tag color={qualityMeta.color} style={{ marginTop: 9 }}>{qualityMeta.label}</Tag> : null}
+                      <Space wrap size={6} className="mobile-record-actions">
+                        <Button size="small" icon={<EyeOutlined />} onClick={() => openDetail(row)}>详情</Button>
+                        <Button
+                          size="small"
+                          type={isPicked ? 'primary' : 'default'}
+                          icon={isPicked ? <StarFilled /> : <StarOutlined />}
+                          loading={pickPendingId === row.id}
+                          onClick={() => void togglePick(row)}
+                        >
+                          {isPicked ? '已优秀' : '标记优秀'}
+                        </Button>
+                        <Button
+                          size="small"
+                          danger={isUnqualified}
+                          icon={<StopOutlined />}
+                          loading={qualityPendingId === row.id}
+                          onClick={() => void updateQuality(row, isUnqualified ? 'normal' : 'unqualified')}
+                        >
+                          {isUnqualified ? '取消不合格' : '标记不合格'}
+                        </Button>
+                      </Space>
+                    </Card>
+                  );
+                })}
+              </div>
+            ) : <Empty description="暂无作品" />}
+          </Spin>
+        ) : (
+          <Table<Post>
+            rowKey="id"
+            loading={loading}
+            columns={columns}
+            dataSource={items}
+            pagination={false}
+            scroll={{ x: 1600 }}
+            onChange={handleTableChange}
+            locale={{ emptyText: <Empty description="暂无作品" /> }}
+          />
+        )}
         <Pagination
           current={page}
           pageSize={pageSize}
           total={total}
           pageSizeOptions={PAGE_SIZE_OPTIONS.map(String)}
-          showSizeChanger
-          showQuickJumper
+          showSizeChanger={!isMobile}
+          showQuickJumper={!isMobile}
           onChange={(p, ps) => void load(p, ps)}
           style={{ marginTop: 16, textAlign: 'right' }}
         />

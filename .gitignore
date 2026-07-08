@@ -10,3 +10,8 @@ data.json
 daily-snapshots.json
 .playwright-profiles/
 .worktrees/
+.next/
+frontend/.next/
+debug-output/
+*.zip
+mobile-app/unpackage/

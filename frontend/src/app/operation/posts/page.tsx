@@ -499,15 +499,60 @@ export default function OperationPostsPage() {
           共 <strong>{total}</strong> 条作品
         </div>
 
-        <Table
-          rowKey="id"
-          loading={loading}
-          columns={columns}
-          dataSource={items}
-          pagination={false}
-          scroll={{ x: 1200 }}
-          locale={{ emptyText: <Empty description="暂无作品" /> }}
-        />
+        {isMobile ? (
+          <Spin spinning={loading}>
+            {items.length > 0 ? (
+              <div className="mobile-record-list">
+                {items.map((record) => (
+                  <Card
+                    key={record.id}
+                    size="small"
+                    className="mobile-record-card"
+                    title={record.postUrl ? (
+                      <a href={record.postUrl} target="_blank" rel="noopener noreferrer">
+                        {record.title || '未命名作品'}
+                      </a>
+                    ) : (record.title || '未命名作品')}
+                    extra={<Tag color={record.platform?.includes('抖') ? 'blue' : 'red'}>{record.platform}</Tag>}
+                  >
+                    <Typography.Paragraph type="secondary" ellipsis={{ rows: 2 }} className="mobile-record-summary">
+                      {record.copywriting || record.note || '暂无文案'}
+                    </Typography.Paragraph>
+                    <div className="mobile-record-grid">
+                      <div className="mobile-record-field"><span>账号</span><strong>{record.accountName || '-'}</strong></div>
+                      <div className="mobile-record-field"><span>类型</span><strong>{record.postType || '未分类'}</strong></div>
+                      <div className="mobile-record-field"><span>发布日期</span><strong>{record.publishedAt?.slice(0, 10) || '-'}</strong></div>
+                      <div className="mobile-record-field"><span>客资</span><strong className="mobile-record-success">{record.metrics.leadsCount}</strong></div>
+                    </div>
+                    <div className="mobile-metric-strip">
+                      <span>赞 {record.metrics.likes}</span>
+                      <span>评 {record.metrics.comments}</span>
+                      <span>藏 {record.metrics.favorites}</span>
+                      <span>转 {record.metrics.shares}</span>
+                    </div>
+                    <Space wrap size={6} className="mobile-record-actions">
+                      <Link href={`/operation/posts/${record.id}/edit`}><Button size="small">编辑</Button></Link>
+                      {record.postUrl ? <Button size="small" onClick={() => window.open(record.postUrl, '_blank')}>原帖</Button> : null}
+                      <Button size="small" icon={<ReloadOutlined />} onClick={() => refreshMetrics(record)} disabled={!record.postUrl}>刷新</Button>
+                      <Button size="small" onClick={() => openMetricsModal(record)}>指标</Button>
+                      <Button size="small" onClick={() => openSuggestionModal(record)}>建议</Button>
+                    </Space>
+                  </Card>
+                ))}
+              </div>
+            ) : <Empty description="暂无作品" />}
+          </Spin>
+        ) : (
+          <Table
+            rowKey="id"
+            loading={loading}
+            columns={columns}
+            dataSource={items}
+            pagination={false}
+            scroll={{ x: 1200 }}
+            locale={{ emptyText: <Empty description="暂无作品" /> }}
+          />
+        )}
         <Pagination
           current={page}
           pageSize={pageSize}

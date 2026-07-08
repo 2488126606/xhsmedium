@@ -22,17 +22,18 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- 1. 分期方案
 --   取值：three（分三笔：定金/中期/尾款）/ four（分四笔：定金/前期/中期/后期）
 -- ============================================================
-ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_plan VARCHAR(16) NULL
+ALTER TABLE orders ADD COLUMN payment_plan VARCHAR(16) NULL
   COMMENT '分期方案：three（分三笔）/ four（分四笔）';
 
 -- ============================================================
 -- 2. 分期明细（JSON）
 --   格式：{ plan, stages: [{name,label,amount,paidAt}], currentStageIndex }
 -- ============================================================
-ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_stage_detail TEXT NULL
-  COMMENT '分期明细 JSON：{plan,stages:[{name,label,amount,paidAt}],currentStageIndex}';
+ALTER TABLE orders ADD COLUMN payment_stage_detail TEXT NULL COMMENT '分期明细 JSON：{plan,stages:[{name,label,amount,paidAt}],currentStageIndex}';
 
 -- 同步 orders 表注释
 ALTER TABLE orders COMMENT = '订单表（v1.3 增量：付款阶段×付款状态联动重构 — M41 payment_plan + payment_stage_detail）';
 
 SET FOREIGN_KEY_CHECKS = 1;
+
+ALTER TABLE leads ADD COLUMN sales_remark VARCHAR(255) NULL COMMENT '销售备注（销售/运营自由备注，常用于记录客户微信昵称/微信号）';

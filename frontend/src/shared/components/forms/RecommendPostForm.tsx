@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { apiClient } from '@/shared/api/apiClient';
 import { useSubmitLock } from '@/shared/hooks/useSubmitLock';
+import { useResponsiveBreakpoint } from '@/shared/hooks/useResponsiveBreakpoint';
 import { mapPlatformToKey, inferPlatformFromUrl, type PlatformFormKey } from '@/shared/utils/platform-key';
 
 import { ImageUploadField } from './ImageUploadField';
@@ -52,6 +53,7 @@ export function RecommendPostForm({
   const [accountOptions, setAccountOptions] = useState<AccountOption[]>([]);
   const [parsing, setParsing] = useState(false);
   const [submittingCheck, setSubmittingCheck] = useState(false);
+  const { isMobile } = useResponsiveBreakpoint();
 
   useEffect(() => {
     let cancelled = false;
@@ -326,13 +328,13 @@ export function RecommendPostForm({
   }
 
   return (
-    <Space direction="vertical" size={16} className="page-stack">
-      <div>
+    <Space direction="vertical" size={16} className="page-stack mobile-entry-page">
+      <div className="mobile-form-heading">
         <Typography.Title level={2}>{pageTitle}</Typography.Title>
         <Typography.Paragraph type="secondary">{pageSubtitle}</Typography.Paragraph>
       </div>
-      <Card>
-        <Form form={form} layout="vertical" onFinish={submit} preserve>
+      <Card className="mobile-entry-card">
+        <Form className="mobile-entry-form" form={form} layout="vertical" onFinish={submit} preserve>
           <div className="form-grid">
             <Form.Item name="platform" label="平台" initialValue="xiaohongshu" rules={[{ required: true, message: '请选择平台' }]}>
               <Select
@@ -358,6 +360,16 @@ export function RecommendPostForm({
               label="作品链接"
               rules={[{ required: true, message: '请输入作品链接' }]}
               extra={
+                isMobile ? (
+                  <details className="post-link-help">
+                    <summary>查看支持的链接格式</summary>
+                    <div className="post-link-help-content">
+                      <p>支持小红书、抖音的电脑端链接和手机分享短链。</p>
+                      <code>https://www.xiaohongshu.com/explore/...</code>
+                      <code>https://v.douyin.com/...</code>
+                    </div>
+                  </details>
+                ) : (
                 <div style={{ fontSize: 12, lineHeight: 1.7, marginTop: 6 }}>
                   <div style={{ marginBottom: 2 }}>
                     <Typography.Text type="secondary">链接格式参考（PC / 移动端均可，支持小红书、抖音）：</Typography.Text>
@@ -392,6 +404,7 @@ export function RecommendPostForm({
                     </Typography.Text>
                   </div>
                 </div>
+                )
               }
             >
               <Space.Compact style={{ width: '100%' }}>
@@ -463,9 +476,14 @@ export function RecommendPostForm({
               <Input.TextArea rows={3} placeholder="备注信息" />
             </Form.Item>
           </div>
-          <Button type="primary" htmlType="submit" loading={submitting || submittingCheck}>{submitLabel}</Button>
+          <Button className="desktop-entry-submit" type="primary" htmlType="submit" loading={submitting || submittingCheck}>{submitLabel}</Button>
         </Form>
       </Card>
+      <div className="mobile-fixed-submit">
+        <Button type="primary" block loading={submitting || submittingCheck} onClick={() => form.submit()}>
+          {submitLabel}
+        </Button>
+      </div>
     </Space>
   );
 }

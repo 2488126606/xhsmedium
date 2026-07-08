@@ -85,7 +85,7 @@ function parseArgs(argv) {
 }
 
 const args = parseArgs(process.argv);
-const DEFAULT_SOURCE = "D:/webstormProjects/xhsmedium";
+const DEFAULT_SOURCE = "/opt/lan-system";
 const SOURCE = args.source || DEFAULT_SOURCE;
 const DATA_FILE = path.join(SOURCE, "data.json");
 
@@ -238,41 +238,90 @@ async function migrateTable(conn, tableName, items, mapper, summary) {
   }
   let inserted = 0, skipped = 0, failed = 0, orphan = 0;
   const orphanList = [];
+  const skippedList = [];   // 跳过的 id + 原因(主键已存在)
+  const failedList = [];    // 失败的 id + 错误
+  // 样例:每张表前 N 条样例,看 mapper 出来的字段
+  // 错误打印:前 N 条详细,超出后只累计不打印(末尾汇总)
+  const SAMPLE_N = 5;
+  const ERROR_LOG_N = 10;
+  let printed = 0;
   for (const raw of items) {
     try {
       const row = mapper(raw);
       // 关键字段缺失 → 标记 orphan,不入库;在末尾汇总报告
       if (!row) {
         orphan += 1;
-        orphanList.push(raw.id || "(no id)");
+        const id = raw.id || "(no id)";
+        orphanList.push(id);
         if (args.verbose) console.log(`  ◌ [${tableName}] orphan: missing required field(s), ${JSON.stringify(raw).slice(0, 120)}`);
         continue;
       }
       if (!row.id) {
         failed += 1;
-        if (args.verbose) console.log(`  ✗ [${tableName}] missing id: ${JSON.stringify(raw).slice(0, 80)}`);
+        const reason = "missing id";
+        failedList.push({ id: "(no id)", reason, payload: JSON.stringify(raw).slice(0, 120) });
+        if (failedList.length <= ERROR_LOG_N) {
+          console.log(`  ✗ [${tableName}] ${reason} | raw=${JSON.stringify(raw).slice(0, 120)}`);
+        }
         continue;
       }
+      // 样例打印:每张表前 SAMPLE_N 条,展示即将入库的字段
+      if (printed < SAMPLE_N) {
+        const label = row.username || row.name || row.title || row.account_name || row.contact_info || "";
+        const fieldCount = Object.keys(row).length;
+        console.log(`    · [${tableName}] sample id=${row.id}  label="${label}"  fields=${fieldCount}`);
+        printed += 1;
+      }
       const r = await insertIfNotExists(conn, tableName, row, "id", args.verbose);
-      if (r.status === "inserted") inserted += 1;
-      else if (r.status === "skipped") skipped += 1;
-      else if (r.status === "would-insert") inserted += 1;
-      if (args.verbose && r.status !== "skipped") {
-        console.log(`  ${r.status === "would-insert" ? "○" : "✓"} [${tableName}] ${row.id} (${row.username || row.name || row.title || row.account_name || row.contact_info || ""})`);
+      if (r.status === "inserted") {
+        inserted += 1;
+        if (args.verbose) {
+          console.log(`  ✓ [${tableName}] inserted ${row.id} (${row.username || row.name || row.title || row.account_name || row.contact_info || ""})`);
+        }
+      } else if (r.status === "skipped") {
+        skipped += 1;
+        skippedList.push({ id: row.id, reason: r.reason || "exists" });
+        // 跳过本身就是幂等成功,只在前 N 条时报一下让用户知道
+        if (skippedList.length <= ERROR_LOG_N) {
+          console.log(`  ○ [${tableName}] skipped ${row.id} (${r.reason || "exists"})`);
+        }
+      } else if (r.status === "would-insert") {
+        inserted += 1;
+        if (args.verbose) {
+          console.log(`  ○ [${tableName}] would-insert ${row.id}`);
+        }
       }
     } catch (e) {
       failed += 1;
-      if (args.verbose) {
-        console.log(`  ✗ [${tableName}] ${raw.id || "(no id)"} → ${e.message}`);
-        if (e.message.includes("undefined")) {
-          for (const [k, v] of Object.entries(row)) {
-            if (v === undefined) console.log(`     undefined: ${k}`);
+      // e.message 通常是 ER_NO_REFERENCED_ROW_2 / ER_DUP_ENTRY / ER_BAD_NULL_ERROR 等,
+      // 还可能带 errno / sqlState / sqlMessage。统一取最可读的那段。
+      const reason = `${e.code || ""} ${e.errno || ""} ${e.message || e}`.trim();
+      const id = (raw && raw.id) || (typeof row !== "undefined" && row && row.id) || "(no id)";
+      failedList.push({ id, reason });
+      if (failedList.length <= ERROR_LOG_N) {
+        console.log(`  ✗ [${tableName}] FAIL id=${id}  ${reason}`);
+        // FK 失败时,把要写入的 row 也打出来,便于对照父表
+        if (e.code === "ER_NO_REFERENCED_ROW_2" || e.errno === 1452) {
+          try {
+            console.log(`     row=${JSON.stringify(row)}`);
+          } catch (_) {}
+        }
+        // undefined 字段调试:顺带扫一下 row
+        if (typeof e.message === "string" && e.message.includes("undefined")) {
+          if (typeof row === "object" && row) {
+            for (const [k, v] of Object.entries(row)) {
+              if (v === undefined) console.log(`     undefined field: ${k}`);
+            }
           }
         }
       }
     }
   }
-  summary[tableName] = { inserted, skipped, failed, orphan, orphanList, total: items.length };
+  summary[tableName] = {
+    inserted, skipped, failed, orphan,
+    orphanList, skippedList, failedList,
+    total: items.length,
+  };
 }
 
 // ─── uploads 拷贝 ───────────────────────────────────────
@@ -532,7 +581,7 @@ async function validateBusinessRules(conn, expectedCounts) {
   for (const { t, fk, target } of fkChecks) {
     await check(async () => {
       const [rows] = await conn.query(
-        `SELECT COUNT(*) AS n FROM ${t} t LEFT JOIN ${target} k ON t.${fk} = k.id WHERE k.id IS NULL`,
+          `SELECT COUNT(*) AS n FROM ${t} t LEFT JOIN ${target} k ON t.${fk} = k.id WHERE k.id IS NULL`,
       );
       const n = Number(rows[0].n);
       if (n > 0) push("error", `${t}.${fk} → ${target} 孤儿 ${n} 条`);
@@ -542,7 +591,7 @@ async function validateBusinessRules(conn, expectedCounts) {
   // leads.post_id 可空,只统计非空的孤儿
   await check(async () => {
     const [rows] = await conn.query(
-      `SELECT COUNT(*) AS n FROM leads t LEFT JOIN posts k ON t.post_id = k.id WHERE t.post_id IS NOT NULL AND k.id IS NULL`,
+        `SELECT COUNT(*) AS n FROM leads t LEFT JOIN posts k ON t.post_id = k.id WHERE t.post_id IS NOT NULL AND k.id IS NULL`,
     );
     const n = Number(rows[0].n || 0);
     if (n > 0) push("error", `leads.post_id → posts 孤儿 ${n} 条`);
@@ -552,7 +601,7 @@ async function validateBusinessRules(conn, expectedCounts) {
   // C. 业务规则
   await check(async () => {
     const [rows] = await conn.query(
-      `SELECT COUNT(*) AS n FROM posts p JOIN accounts a ON p.account_id = a.id WHERE p.platform <> a.platform`,
+        `SELECT COUNT(*) AS n FROM posts p JOIN accounts a ON p.account_id = a.id WHERE p.platform <> a.platform`,
     );
     const n = Number(rows[0].n);
     if (n > 0) push("warning", `posts.platform ≠ accounts.platform ${n} 条`);
@@ -560,7 +609,7 @@ async function validateBusinessRules(conn, expectedCounts) {
   });
   await check(async () => {
     const [rows] = await conn.query(
-      `SELECT COUNT(*) AS n FROM leads l JOIN accounts a ON l.account_id = a.id WHERE l.platform <> a.platform`,
+        `SELECT COUNT(*) AS n FROM leads l JOIN accounts a ON l.account_id = a.id WHERE l.platform <> a.platform`,
     );
     const n = Number(rows[0].n);
     if (n > 0) push("warning", `leads.platform ≠ accounts.platform ${n} 条`);
@@ -569,7 +618,7 @@ async function validateBusinessRules(conn, expectedCounts) {
   // C2. 数值非负
   await check(async () => {
     const [rows] = await conn.query(
-      `SELECT COUNT(*) AS n FROM posts WHERE likes < 0 OR comments < 0 OR favorites < 0 OR shares < 0 OR traffic < 0`,
+        `SELECT COUNT(*) AS n FROM posts WHERE likes < 0 OR comments < 0 OR favorites < 0 OR shares < 0 OR traffic < 0`,
     );
     const n = Number(rows[0].n);
     if (n > 0) push("error", `posts 互动数值 < 0 共 ${n} 条`);
@@ -577,7 +626,7 @@ async function validateBusinessRules(conn, expectedCounts) {
   });
   await check(async () => {
     const [rows] = await conn.query(
-      `SELECT COUNT(*) AS n FROM accounts WHERE account_name = '' OR platform = ''`,
+        `SELECT COUNT(*) AS n FROM accounts WHERE account_name = '' OR platform = ''`,
     );
     const n = Number(rows[0].n);
     if (n > 0) push("error", `accounts 名称或平台空值 ${n} 条`);
@@ -586,7 +635,7 @@ async function validateBusinessRules(conn, expectedCounts) {
   // C3. 日期合理性:DATE 列可能有空字符串导致 < 比较失败,过滤掉
   await check(async () => {
     const [rows] = await conn.query(
-      `SELECT COUNT(*) AS n FROM posts WHERE published_at IS NOT NULL AND (published_at < '2020-01-01' OR published_at > DATE_ADD(CURDATE(), INTERVAL 1 DAY))`,
+        `SELECT COUNT(*) AS n FROM posts WHERE published_at IS NOT NULL AND (published_at < '2020-01-01' OR published_at > DATE_ADD(CURDATE(), INTERVAL 1 DAY))`,
     );
     const n = Number(rows[0].n);
     if (n > 0) push("warning", `posts.published_at 异常（< 2020-01-01 或 > 明天）${n} 条`);
@@ -595,7 +644,7 @@ async function validateBusinessRules(conn, expectedCounts) {
   // C4. 时间戳顺序
   await check(async () => {
     const [rows] = await conn.query(
-      `SELECT COUNT(*) AS n FROM posts WHERE created_at > updated_at`,
+        `SELECT COUNT(*) AS n FROM posts WHERE created_at > updated_at`,
     );
     const n = Number(rows[0].n);
     if (n > 0) push("warning", `posts 时间倒序（created > updated）${n} 条`);
@@ -603,7 +652,7 @@ async function validateBusinessRules(conn, expectedCounts) {
   });
   await check(async () => {
     const [rows] = await conn.query(
-      `SELECT COUNT(*) AS n FROM leads WHERE created_at > updated_at`,
+        `SELECT COUNT(*) AS n FROM leads WHERE created_at > updated_at`,
     );
     const n = Number(rows[0].n);
     if (n > 0) push("warning", `leads 时间倒序（created > updated）${n} 条`);
@@ -643,14 +692,14 @@ async function validateBusinessRules(conn, expectedCounts) {
   // E. 唯一约束
   await check(async () => {
     const [rows] = await conn.query(
-      `SELECT username, COUNT(*) AS n FROM users GROUP BY username HAVING n > 1`,
+        `SELECT username, COUNT(*) AS n FROM users GROUP BY username HAVING n > 1`,
     );
     if (rows.length > 0) push("error", `users.username 重复：${rows.map((r) => `${r.username}(${r.n})`).join(", ")}`);
     else push("ok", `users.username 唯一`);
   });
   await check(async () => {
     const [rows] = await conn.query(
-      `SELECT employee_code, COUNT(*) AS n FROM employees GROUP BY employee_code HAVING n > 1`,
+        `SELECT employee_code, COUNT(*) AS n FROM employees GROUP BY employee_code HAVING n > 1`,
     );
     if (rows.length > 0) push("error", `employees.employee_code 重复：${rows.map((r) => `${r.employee_code}(${r.n})`).join(", ")}`);
     else push("ok", `employees.employee_code 唯一`);

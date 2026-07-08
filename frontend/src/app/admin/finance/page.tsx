@@ -1,6 +1,6 @@
 'use client';
 
-import { App, Button, Card, DatePicker, Form, Input, Modal, Select, Space, Statistic, Table, Tabs, Tag, Typography } from 'antd';
+import { App, Button, Card, DatePicker, Empty, Form, Input, Modal, Pagination, Select, Space, Statistic, Table, Tabs, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { useEffect, useState } from 'react';
@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { listOrderIncome, listTeacherPayments, listOtherExpenses, createTeacherPayment, updateTeacherPayment, deleteTeacherPayment, createOtherExpense, updateOtherExpense, deleteOtherExpense } from '@/shared/api/finance';
 import { paidStatusMeta, orderStatusMeta } from '@/shared/api/enums';
 import type { OrderIncomeRow, TeacherPaymentRow, OtherExpenseRow, OrderIncomeSummary } from '@/shared/api/finance';
+import { useResponsiveBreakpoint } from '@/shared/hooks/useResponsiveBreakpoint';
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -41,6 +42,7 @@ function OrderIncomeTab() {
     totalOtherExpense: 0,
     totalProfit: 0,
   });
+  const { isMobile } = useResponsiveBreakpoint();
 
   async function load(p = page) {
     setLoading(true);
@@ -140,15 +142,49 @@ function OrderIncomeTab() {
         <Input.Search allowClear placeholder="搜索订单编号/客户" style={{ width: 220 }} onSearch={setKeyword} />
         <Button onClick={() => void load()}>刷新</Button>
       </Space>
-      <Table<OrderIncomeRow>
-        rowKey="orderId"
-        size="small"
-        columns={columns}
-        dataSource={items}
-        loading={loading}
-        pagination={{ current: page, pageSize, total, onChange: (p) => void load(p) }}
-        scroll={{ x: 'max-content' }}
-      />
+      {isMobile ? (
+        <>
+          <div className="mobile-record-list">
+            {items.map((record) => {
+              const status = orderStatusMeta(record.orderStatus);
+              const paid = paidStatusMeta(record.paidStatus);
+              return (
+                <Card
+                  key={record.orderId}
+                  size="small"
+                  className="mobile-record-card"
+                  title={record.orderCode}
+                  extra={<Tag color={status.color}>{status.label}</Tag>}
+                >
+                  <div className="mobile-record-grid">
+                    <div className="mobile-record-field"><span>客户</span><strong>{record.customerName}</strong></div>
+                    <div className="mobile-record-field"><span>付款状态</span><strong><Tag color={paid.color}>{paid.label}</Tag></strong></div>
+                    <div className="mobile-record-field"><span>合同金额</span><strong>{fmtMoney(record.orderAmount)}</strong></div>
+                    <div className="mobile-record-field"><span>已回款</span><strong className="mobile-record-success">{fmtMoney(record.clientPaid)}</strong></div>
+                    <div className="mobile-record-field"><span>订单支出</span><strong className="mobile-record-danger">{fmtMoney((record.teacherPaid || 0) + (record.otherExpense || 0))}</strong></div>
+                    <div className="mobile-record-field"><span>利润</span><strong className={record.profit >= 0 ? 'mobile-record-success' : 'mobile-record-danger'}>{fmtMoney(record.profit)}</strong></div>
+                  </div>
+                  <Typography.Text type="secondary" className="mobile-record-footnote">
+                    创建时间：{fmtDate(record.createdAt)}
+                  </Typography.Text>
+                </Card>
+              );
+            })}
+            {!loading && items.length === 0 ? <Empty description="暂无订单收入" /> : null}
+          </div>
+          {total > pageSize ? <Pagination simple current={page} pageSize={pageSize} total={total} onChange={(p) => void load(p)} /> : null}
+        </>
+      ) : (
+        <Table<OrderIncomeRow>
+          rowKey="orderId"
+          size="small"
+          columns={columns}
+          dataSource={items}
+          loading={loading}
+          pagination={{ current: page, pageSize, total, onChange: (p) => void load(p) }}
+          scroll={{ x: 'max-content' }}
+        />
+      )}
     </Space>
   );
 }
@@ -176,6 +212,7 @@ function TeacherPaymentTab() {
   const [pageSize] = useState(20);
   const [total, setTotal] = useState(0);
   const [form] = Form.useForm();
+  const { isMobile } = useResponsiveBreakpoint();
 
   async function load(p = page) {
     setLoading(true);
@@ -248,7 +285,30 @@ function TeacherPaymentTab() {
   return (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
       <Button type="primary" onClick={() => { setEditing(undefined); form.resetFields(); setDrawerOpen(true); }}>新增老师付款</Button>
-      <Table<TeacherPaymentRow> rowKey="id" size="small" columns={columns} dataSource={items} loading={loading} pagination={{ current: page, pageSize, total, onChange: (p) => void load(p) }} scroll={{ x: 900 }} />
+      {isMobile ? (
+        <>
+          <div className="mobile-record-list">
+            {items.map((record) => (
+              <Card key={record.id} size="small" className="mobile-record-card" title={record.stageLabel || record.stageCode} extra={<strong className="mobile-record-danger">{fmtMoney(record.amount)}</strong>}>
+                <div className="mobile-record-grid">
+                  <div className="mobile-record-field"><span>订单</span><strong>{record.orderId}</strong></div>
+                  <div className="mobile-record-field"><span>老师</span><strong>{record.teacherId}</strong></div>
+                  <div className="mobile-record-field"><span>支付时间</span><strong>{fmtDate(record.paidAt)}</strong></div>
+                  <div className="mobile-record-field"><span>备注</span><strong>{record.note || '-'}</strong></div>
+                </div>
+                <Space wrap size={6} className="mobile-record-actions">
+                  <Button size="small" onClick={() => { setEditing(record); form.setFieldsValue(record); setDrawerOpen(true); }}>编辑</Button>
+                  <Button size="small" danger onClick={() => handleDelete(record.id)}>删除</Button>
+                </Space>
+              </Card>
+            ))}
+            {!loading && items.length === 0 ? <Empty description="暂无老师付款" /> : null}
+          </div>
+          {total > pageSize ? <Pagination simple current={page} pageSize={pageSize} total={total} onChange={(p) => void load(p)} /> : null}
+        </>
+      ) : (
+        <Table<TeacherPaymentRow> rowKey="id" size="small" columns={columns} dataSource={items} loading={loading} pagination={{ current: page, pageSize, total, onChange: (p) => void load(p) }} scroll={{ x: 900 }} />
+      )}
       <Modal
         title={editing ? '编辑老师付款' : '新增老师付款'}
         open={drawerOpen}
@@ -289,6 +349,7 @@ function OtherExpenseTab() {
   const [pageSize] = useState(20);
   const [total, setTotal] = useState(0);
   const [form] = Form.useForm();
+  const { isMobile } = useResponsiveBreakpoint();
 
   async function load(p = page) {
     setLoading(true);
@@ -360,7 +421,29 @@ function OtherExpenseTab() {
   return (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
       <Button type="primary" onClick={() => { setEditing(undefined); form.resetFields(); setDrawerOpen(true); }}>新增支出</Button>
-      <Table<OtherExpenseRow> rowKey="id" size="small" columns={columns} dataSource={items} loading={loading} pagination={{ current: page, pageSize, total, onChange: (p) => void load(p) }} scroll={{ x: 900 }} />
+      {isMobile ? (
+        <>
+          <div className="mobile-record-list">
+            {items.map((record) => (
+              <Card key={record.id} size="small" className="mobile-record-card" title={record.category} extra={<strong className="mobile-record-danger">{fmtMoney(record.amount)}</strong>}>
+                <div className="mobile-record-grid">
+                  <div className="mobile-record-field"><span>发生时间</span><strong>{fmtDate(record.occurredAt)}</strong></div>
+                  <div className="mobile-record-field"><span>关联订单</span><strong>{record.relatedOrderId || '-'}</strong></div>
+                  <div className="mobile-record-field full-span"><span>备注</span><strong>{record.note || '-'}</strong></div>
+                </div>
+                <Space wrap size={6} className="mobile-record-actions">
+                  <Button size="small" onClick={() => { setEditing(record); form.setFieldsValue(record); setDrawerOpen(true); }}>编辑</Button>
+                  <Button size="small" danger onClick={() => handleDelete(record.id)}>删除</Button>
+                </Space>
+              </Card>
+            ))}
+            {!loading && items.length === 0 ? <Empty description="暂无其他支出" /> : null}
+          </div>
+          {total > pageSize ? <Pagination simple current={page} pageSize={pageSize} total={total} onChange={(p) => void load(p)} /> : null}
+        </>
+      ) : (
+        <Table<OtherExpenseRow> rowKey="id" size="small" columns={columns} dataSource={items} loading={loading} pagination={{ current: page, pageSize, total, onChange: (p) => void load(p) }} scroll={{ x: 900 }} />
+      )}
       <Modal
         title={editing ? '编辑其他支出' : '新增其他支出'}
         open={drawerOpen}

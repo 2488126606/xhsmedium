@@ -21,3 +21,8 @@ ALTER TABLE orders
   ADD COLUMN revision_due_at DATETIME NULL COMMENT '返修截止时间' AFTER revision_status,
   ADD COLUMN online_at DATETIME NULL COMMENT 'Online时间' AFTER online_status,
   ADD COLUMN indexing_at DATETIME NULL COMMENT '检索时间' AFTER indexed_status;
+ALTER TABLE orders
+    ADD COLUMN customer_name VARCHAR(128) NULL COMMENT '客户姓名（教务端交付资料维护）' AFTER payment_stage;
+
+ALTER TABLE order_follow_records
+    ADD COLUMN remind_stage VARCHAR(32) NULL COMMENT '提醒阶段' AFTER next_remind_at;

@@ -93,10 +93,10 @@ function loadEnv() {
 // ── MySQL 连接 ────────────────────────────────────────────────────
 async function getDbPool(env) {
   return mysql.createPool({
-    host: env.MYSQL_HOST || "localhost",
+    host: env.MYSQL_HOST || "127.0.0.1",
     port: Number(env.MYSQL_PORT || 3306),
     user: env.MYSQL_USER || "root",
-    password: env.MYSQL_PASSWORD || "",
+    password: env.MYSQL_PASSWORD || "CfBaQYewNYSDiJZP",
     database: env.MYSQL_DATABASE || "lan_dual_role_system",
     waitForConnections: true,
     connectionLimit: 2, // 仅后台刷新脚本用，不需要太多连接

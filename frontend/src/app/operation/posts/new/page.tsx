@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { apiClient } from '@/shared/api/apiClient';
 import { ImageUploadField } from '@/shared/components/forms';
+import { useResponsiveBreakpoint } from '@/shared/hooks/useResponsiveBreakpoint';
 import { useSubmitLock } from '@/shared/hooks/useSubmitLock';
 import {
   mapPlatformToKey,
@@ -26,6 +27,7 @@ interface AccountOption {
 
 export default function OperationPostNewPage() {
   const [form] = Form.useForm();
+  const { isMobile } = useResponsiveBreakpoint();
   const { submitting, run } = useSubmitLock();
   const latestThumbRef = useRef<string>('');
   /**
@@ -485,13 +487,13 @@ export default function OperationPostNewPage() {
   }
 
   return (
-    <Space direction="vertical" size={16} className="page-stack">
+    <Space direction="vertical" size={16} className="page-stack mobile-entry-page">
       <div>
         <Typography.Title level={2}>作品录入</Typography.Title>
         <Typography.Paragraph type="secondary">录入作品链接、平台、账号、文案和封面截图，作为客资来源使用。</Typography.Paragraph>
       </div>
-      <Card>
-        <Form form={form} layout="vertical" onFinish={submit} preserve>
+      <Card className="mobile-entry-card">
+        <Form className="mobile-entry-form" form={form} layout="vertical" onFinish={submit} preserve>
           {/* 录入方式切换：v1.3 / OP-12 移除「截图上传」入口 */}
           <Form.Item label="录入方式">
             <Segmented
@@ -542,7 +544,18 @@ export default function OperationPostNewPage() {
                 // 防止用户粘贴时把"复制打开抖音"/"先复制一下，再到【小红书】打开查看笔记"等
                 // 移动端短链提示文案当成有效 URL。
                 extra={
-                  <div style={{ fontSize: 12, lineHeight: 1.7, marginTop: 6 }}>
+                  isMobile ? (
+                    <details className="post-link-help">
+                      <summary>查看链接格式与粘贴说明</summary>
+                      <div className="post-link-help-content">
+                        <p>支持小红书、抖音的 PC 链接和手机分享短链。</p>
+                        <p>粘贴分享文案时，只保留以 http:// 或 https:// 开头的链接。</p>
+                        <code>http://xhslink.com/o/617iP8AGqq2</code>
+                        <code>https://v.douyin.com/ghF491o8e6w/</code>
+                      </div>
+                    </details>
+                  ) : (
+                    <div style={{ fontSize: 12, lineHeight: 1.7, marginTop: 6 }}>
                     <div style={{ marginBottom: 2 }}>
                       <Typography.Text type="secondary">链接格式参考（PC / 移动端均可，支持小红书、抖音）：</Typography.Text>
                     </div>
@@ -577,7 +590,8 @@ export default function OperationPostNewPage() {
                         小红书链接偶发访问受限，如遇"笔记失效"提示，请等待 10~30 秒后重试。短链接（xhslink.com）请确保完整复制。
                       </Typography.Text>
                     </div>
-                  </div>
+                    </div>
+                  )
                 }
               >
                 <Space.Compact style={{ width: '100%' }}>
@@ -657,9 +671,16 @@ export default function OperationPostNewPage() {
               <Input.TextArea rows={3} placeholder="备注信息" />
             </Form.Item>
           </div>
-          <Button type="primary" htmlType="submit" loading={submitting || submittingCheck}>提交作品</Button>
+          <Button className="desktop-entry-submit" type="primary" htmlType="submit" loading={submitting || submittingCheck}>提交作品</Button>
         </Form>
       </Card>
+      {isMobile ? (
+        <div className="mobile-fixed-submit">
+          <Button block type="primary" loading={submitting || submittingCheck} onClick={() => form.submit()}>
+            提交作品
+          </Button>
+        </div>
+      ) : null}
     </Space>
   );
 }

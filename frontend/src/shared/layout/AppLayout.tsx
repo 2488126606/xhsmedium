@@ -226,11 +226,11 @@ export function AppLayout({ role, title, children, viewRole, extraHeaderSlot }: 
                     <Typography.Title className="app-header-title" level={4}>{title}</Typography.Title>
                   </div>
                 </div>
-                <Space size={isMobile ? 8 : 16}>
+                <Space className="app-header-actions" size={isMobile ? 4 : 16}>
                   {extraHeaderSlot}
                   <NotificationBell pollIntervalMs={60000} />
                   <Dropdown menu={{ items: userMenu }} placement="bottomRight">
-                    <Button type="text" aria-label="用户菜单">
+                    <Button className="app-user-button" type="text" aria-label="用户菜单">
                       <Space>
                         <Avatar size="small" icon={<UserOutlined />} />
                         {!isMobile && <span>{user?.name ?? '未登录'}</span>}

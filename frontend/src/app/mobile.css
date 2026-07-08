@@ -1,0 +1,647 @@
+/*
+ * Mobile-only presentation layer.
+ *
+ * Keep responsive overrides isolated here so desktop business pages and their
+ * interaction logic remain untouched. The two selectors below only hide
+ * duplicate mobile affordances when the desktop version is rendered.
+ */
+.mobile-fixed-submit,
+.mobile-form-section-title {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .page-stack,
+  .page-stack > .ant-space-item,
+  .toolbar-row,
+  .toolbar-row > *,
+  .ant-card,
+  .ant-card-body,
+  .ant-space-item {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* Compact shell: retain information density without making touch targets tiny. */
+  .app-content {
+    padding:
+      9px
+      10px
+      calc(20px + env(safe-area-inset-bottom));
+  }
+
+  .app-header {
+    min-height: calc(52px + env(safe-area-inset-top));
+    height: calc(52px + env(safe-area-inset-top));
+    padding-inline: 8px;
+  }
+
+  .app-header .ant-btn {
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+    border-radius: 10px;
+  }
+
+  .app-content > .page-stack,
+  .page-stack.ant-space {
+    gap: 10px !important;
+  }
+
+  .app-content > .page-stack > .toolbar-row {
+    padding: 0 2px 3px;
+  }
+
+  .app-content > .page-stack > .toolbar-row h2.ant-typography {
+    margin-bottom: 2px;
+    font-size: 21px;
+    line-height: 27px;
+  }
+
+  .toolbar-row .ant-typography-secondary {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 1.45;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .toolbar-row > .ant-space {
+    gap: 7px !important;
+  }
+
+  .toolbar-row .ant-btn,
+  .ant-btn:not(.ant-btn-lg) {
+    min-height: 36px;
+    border-radius: 9px;
+  }
+
+  .ant-btn-sm {
+    min-height: 30px;
+  }
+
+  .ant-input:not(textarea),
+  .ant-input-affix-wrapper,
+  .ant-picker,
+  .ant-input-number,
+  .ant-select-single .ant-select-selector {
+    min-height: 38px;
+    border-radius: 9px;
+  }
+
+  .ant-select-single .ant-select-selector {
+    align-items: center;
+  }
+
+  .ant-input-group {
+    display: flex;
+    width: 100%;
+  }
+
+  .ant-input-group > .ant-input,
+  .ant-input-group > .ant-input-affix-wrapper {
+    min-width: 0;
+  }
+
+  .ant-input-group-addon {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .ant-card {
+    border-radius: 13px;
+    box-shadow: 0 3px 12px rgb(28 58 50 / 5%);
+  }
+
+  .ant-card .ant-card-head {
+    min-height: 42px;
+    padding-inline: 12px;
+  }
+
+  .ant-card .ant-card-head-title {
+    padding-block: 9px;
+    font-size: 14px;
+  }
+
+  .ant-card .ant-card-extra {
+    padding-block: 6px;
+  }
+
+  .ant-card .ant-card-body,
+  .ant-card-small > .ant-card-body,
+  .ant-card[style] > .ant-card-body {
+    padding: 11px !important;
+  }
+
+  .ant-card .ant-statistic-title {
+    margin-bottom: 2px;
+    font-size: 12px;
+    line-height: 18px;
+  }
+
+  .ant-card .ant-statistic-content {
+    font-size: 21px;
+    line-height: 1.2;
+  }
+
+  .metric-grid {
+    gap: 7px;
+  }
+
+  .page-stack > .ant-space-item > .ant-row,
+  .page-stack > .ant-row {
+    row-gap: 8px !important;
+  }
+
+  .page-stack .ant-row > .ant-col-xs-24:has(> .ant-card .ant-statistic),
+  .page-stack .ant-row > .ant-col-xs-24:has(> a > .ant-card .ant-statistic) {
+    flex: 0 0 50%;
+    max-width: 50%;
+  }
+
+  .ant-form-item {
+    margin-bottom: 12px;
+  }
+
+  .ant-form-item-label {
+    padding-bottom: 3px;
+  }
+
+  .ant-form-item-label > label {
+    height: auto;
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  .form-grid {
+    gap: 0 10px;
+  }
+
+  .ant-form-item-extra,
+  .ant-form-item-explain,
+  .ant-typography,
+  .ant-typography code {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .ant-typography code {
+    white-space: normal;
+  }
+
+  /* Entry pages: concise sections and a thumb-friendly persistent submit action. */
+  .mobile-entry-page {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+
+  .mobile-entry-card > .ant-card-body {
+    padding: 12px 11px !important;
+  }
+
+  .mobile-form-heading h2.ant-typography {
+    margin-bottom: 2px;
+    font-size: 21px;
+    line-height: 27px;
+  }
+
+  .mobile-form-heading .ant-typography-secondary {
+    margin-bottom: 0;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .mobile-entry-form .form-grid {
+    gap: 0;
+  }
+
+  .mobile-entry-form textarea {
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  .mobile-entry-form .ant-radio-group,
+  .mobile-entry-form .ant-segmented {
+    display: flex;
+    width: 100%;
+  }
+
+  .mobile-entry-form .ant-radio-button-wrapper,
+  .mobile-entry-form .ant-segmented-item {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+  }
+
+  .mobile-form-section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 2px 0 10px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    color: #176b55;
+    background: #eef6f3;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .mobile-form-section-title::before {
+    width: 4px;
+    height: 15px;
+    border-radius: 999px;
+    background: #176b55;
+    content: "";
+  }
+
+  .lead-paste-actions {
+    gap: 8px;
+  }
+
+  .lead-paste-actions details {
+    min-width: 0;
+  }
+
+  .lead-paste-actions > .ant-btn {
+    flex: 0 0 84px;
+  }
+
+  .post-link-help {
+    margin-top: 7px;
+    border: 1px solid #dce8e4;
+    border-radius: 10px;
+    background: #f6faf8;
+  }
+
+  .post-link-help summary {
+    padding: 8px 10px;
+    color: #176b55;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    list-style-position: inside;
+  }
+
+  .post-link-help-content {
+    display: grid;
+    gap: 7px;
+    padding: 0 10px 10px;
+    color: #64756f;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+
+  .post-link-help-content p {
+    margin: 0;
+  }
+
+  .post-link-help-content code {
+    display: block;
+    padding: 6px 8px;
+    border-radius: 7px;
+    background: #fff;
+    overflow-wrap: anywhere;
+  }
+
+  .desktop-entry-submit {
+    display: none !important;
+  }
+
+  .mobile-fixed-submit {
+    position: fixed;
+    right: 10px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    left: 10px;
+    z-index: 9;
+    display: block;
+    padding: 7px;
+    border: 1px solid rgb(215 226 222 / 88%);
+    border-radius: 15px;
+    background: rgb(255 255 255 / 94%);
+    box-shadow: 0 10px 26px rgb(23 65 53 / 18%);
+    backdrop-filter: blur(14px);
+  }
+
+  .mobile-fixed-submit .ant-btn {
+    min-height: 48px;
+    border-radius: 11px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  /* Mobile records replace wide desktop tables on high-frequency pages. */
+  .mobile-lead-board,
+  .mobile-lead-list,
+  .mobile-record-list {
+    display: grid;
+    gap: 8px;
+  }
+
+  .mobile-list-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2px;
+  }
+
+  .mobile-lead-list .lead-card + .lead-card {
+    margin-top: 0;
+  }
+
+  .mobile-lead-list .lead-card-header > .ant-space {
+    width: 100%;
+  }
+
+  .mobile-lead-list .lead-card .ant-descriptions-item-label {
+    color: #71817b;
+    font-size: 12px;
+  }
+
+  .mobile-lead-list .lead-card .ant-descriptions-item-content {
+    color: #243c35;
+    overflow-wrap: anywhere;
+  }
+
+  .mobile-lead-list .lead-card > .ant-card-body > .ant-space > .ant-space-item:last-child {
+    width: 100%;
+  }
+
+  .mobile-lead-list .lead-card .ant-btn {
+    width: 100%;
+  }
+
+  .mobile-empty-card .ant-card-body {
+    min-height: 160px;
+    display: grid;
+    place-items: center;
+  }
+
+  .mobile-record-card .ant-card-head {
+    align-items: flex-start;
+  }
+
+  .mobile-record-card .ant-card-head-title {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .mobile-record-summary.ant-typography {
+    margin-bottom: 9px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .mobile-record-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+  }
+
+  .mobile-record-field {
+    display: grid;
+    min-width: 0;
+    gap: 2px;
+  }
+
+  .mobile-record-field.full-span {
+    grid-column: 1 / -1;
+  }
+
+  .mobile-record-field > span {
+    color: #71817b;
+    font-size: 11px;
+  }
+
+  .mobile-record-field > strong {
+    min-width: 0;
+    color: #243c35;
+    font-size: 13px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .mobile-record-success {
+    color: #168c5b !important;
+  }
+
+  .mobile-record-danger {
+    color: #cf4b4b !important;
+  }
+
+  .mobile-metric-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    margin-top: 10px;
+    padding: 7px 8px;
+    border-radius: 8px;
+    color: #536760;
+    background: #f3f7f5;
+    font-size: 11px;
+    text-align: center;
+  }
+
+  .mobile-record-actions {
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  .mobile-record-actions .ant-btn {
+    min-width: 54px;
+  }
+
+  .mobile-record-footnote {
+    display: block;
+    margin-top: 9px;
+    font-size: 11px;
+  }
+
+  /* Generic tables stay readable and require at most a short horizontal swipe. */
+  .ant-table-wrapper {
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .ant-table-wrapper .ant-table-container {
+    max-width: 100%;
+  }
+
+  .ant-table-wrapper .ant-table-content,
+  .ant-table-wrapper .ant-table-body {
+    overflow-x: auto !important;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ant-table-wrapper .ant-table-content table,
+  .ant-table-wrapper .ant-table-body table {
+    width: 100% !important;
+    min-width: 100% !important;
+    table-layout: fixed !important;
+  }
+
+  .ant-table-wrapper table col {
+    width: auto !important;
+    min-width: 0 !important;
+  }
+
+  .ant-table-wrapper table:has(.ant-table-thead th:nth-child(4)) {
+    width: 480px !important;
+    min-width: 480px !important;
+    max-width: 480px !important;
+  }
+
+  .ant-table-wrapper table:has(.ant-table-thead th:nth-child(7)) {
+    width: 520px !important;
+    min-width: 520px !important;
+    max-width: 520px !important;
+  }
+
+  .ant-table-wrapper .ant-table-thead > tr > th,
+  .ant-table-wrapper .ant-table-tbody > tr > td {
+    padding: 8px 9px;
+    font-size: 12px;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .ant-table-wrapper .ant-table-tbody .ant-typography,
+  .ant-table-wrapper .ant-table-tbody .ant-typography-ellipsis {
+    max-width: 100% !important;
+    white-space: normal !important;
+  }
+
+  .ant-table-wrapper .ant-table-cell .ant-btn {
+    min-height: 30px;
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+
+  .ant-tabs-nav {
+    margin-bottom: 8px;
+  }
+
+  .ant-tabs-tab {
+    min-height: 36px;
+    padding-block: 7px;
+  }
+
+  .ant-list-item {
+    padding-block: 9px;
+  }
+
+  .ant-list-item-meta {
+    align-items: center;
+  }
+
+  .ant-list-item-meta-title {
+    margin-bottom: 2px !important;
+  }
+
+  .ant-pagination {
+    flex-wrap: wrap;
+    row-gap: 7px;
+    margin-block: 8px !important;
+  }
+
+  .ant-tag {
+    max-width: 100%;
+    overflow: hidden;
+    line-height: 22px;
+    text-overflow: ellipsis;
+  }
+
+  .ant-alert {
+    padding: 8px 10px;
+    border-radius: 11px;
+  }
+
+  .ant-alert-description {
+    overflow-wrap: anywhere;
+  }
+
+  .ant-empty {
+    margin-block: 14px;
+  }
+
+  .ant-empty-image {
+    height: 48px;
+    margin-bottom: 6px;
+  }
+
+  .ant-collapse > .ant-collapse-item > .ant-collapse-header {
+    padding: 10px 12px;
+  }
+
+  .ant-collapse .ant-collapse-content-box {
+    padding: 10px 12px !important;
+  }
+
+  .ant-descriptions .ant-descriptions-header {
+    margin-bottom: 8px;
+  }
+
+  .ant-descriptions .ant-descriptions-item {
+    padding-bottom: 7px;
+  }
+
+  .ant-descriptions .ant-descriptions-item-label,
+  .ant-descriptions .ant-descriptions-item-content {
+    padding-bottom: 5px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .ant-modal-content {
+    padding: 14px 12px;
+    border-radius: 15px;
+  }
+
+  .ant-modal-header {
+    margin-bottom: 10px;
+  }
+
+  .ant-modal-footer {
+    margin-top: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .toolbar-row > .ant-space {
+    flex-flow: row wrap;
+    align-items: center;
+  }
+
+  .toolbar-row .ant-input-search,
+  .toolbar-row .ant-input-affix-wrapper,
+  .toolbar-row .ant-select,
+  .toolbar-row .ant-picker {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .toolbar-row .ant-btn {
+    flex: 1 1 auto;
+    width: auto;
+    padding-inline: 10px;
+  }
+}
+
+@media (max-width: 359px) {
+  .mobile-record-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .mobile-record-field.full-span {
+    grid-column: auto;
+  }
+}

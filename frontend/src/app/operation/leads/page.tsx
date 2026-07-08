@@ -2,7 +2,7 @@
 
 import { DownloadOutlined, EyeOutlined, FilterOutlined } from '@ant-design/icons';
 import { ProTable, type ProColumns } from '@ant-design/pro-components';
-import { Button, Card, Drawer, Empty, Input, message, Modal, Select, Space, Spin, Typography } from 'antd';
+import { Button, Card, Drawer, Empty, Input, message, Modal, Pagination, Select, Space, Spin, Typography } from 'antd';
 import type { TablePaginationConfig } from 'antd';
 import dayjs from 'dayjs';
 import { useSearchParams } from 'next/navigation';
@@ -16,7 +16,7 @@ import type { DateRangeValue } from '@/shared/components/date';
 import { useResponsiveBreakpoint } from '@/shared/hooks/useResponsiveBreakpoint';
 import { PostTitleCell } from '@/shared/components/dashboard/PlatformAnalysisPanel';
 import { ReminderButton } from '@/shared/components/notifications/ReminderButton';
-import { LeadTimeline } from '@/shared/components/leads';
+import { LeadCard, LeadTimeline } from '@/shared/components/leads';
 import { StatusTag } from '@/shared/components/status';
 import { CollaborationStatus } from '@/shared/constants/lead-status-enums';
 import { formatDateTime } from '@/shared/utils/date-format';
@@ -574,20 +574,56 @@ export default function OperationLeadsPage() {
         </Drawer>
       )}
 
-      <Card>
-        <ProTable<SalesLead>
-          rowKey="id"
-          columns={columns}
-          dataSource={items}
-          loading={loading}
-          pagination={{ ...pagination, showSizeChanger: true }}
-          scroll={{ x: 'max-content' }}
-          onChange={(next: TablePaginationConfig) => void load(next.current ?? 1, next.pageSize ?? 20, filters)}
-          locale={{ emptyText: <Empty description="暂无客资" /> }}
-          search={false}
-          options={false}
-        />
-      </Card>
+      {isMobile ? (
+        <section className="mobile-lead-board" aria-label="客资列表">
+          <div className="mobile-list-summary">
+            <Typography.Text strong>客资列表</Typography.Text>
+            <Typography.Text type="secondary">共 {pagination.total} 条</Typography.Text>
+          </div>
+          <Spin spinning={loading}>
+            {items.length > 0 ? (
+              <div className="mobile-lead-list">
+                {items.map((lead) => (
+                  <LeadCard
+                    key={String(lead.id)}
+                    lead={lead}
+                    onOpen={(record) => void loadLeadDetail(String(record.id))}
+                  />
+                ))}
+              </div>
+            ) : (
+              <Card className="mobile-empty-card">
+                <Empty description="暂无客资" />
+              </Card>
+            )}
+          </Spin>
+          {pagination.total > pagination.pageSize ? (
+            <Pagination
+              simple
+              current={pagination.current}
+              pageSize={pagination.pageSize}
+              total={pagination.total}
+              showSizeChanger={false}
+              onChange={(current) => void load(current, pagination.pageSize, filters)}
+            />
+          ) : null}
+        </section>
+      ) : (
+        <Card>
+          <ProTable<SalesLead>
+            rowKey="id"
+            columns={columns}
+            dataSource={items}
+            loading={loading}
+            pagination={{ ...pagination, showSizeChanger: true }}
+            scroll={{ x: 'max-content' }}
+            onChange={(next: TablePaginationConfig) => void load(next.current ?? 1, next.pageSize ?? 20, filters)}
+            locale={{ emptyText: <Empty description="暂无客资" /> }}
+            search={false}
+            options={false}
+          />
+        </Card>
+      )}
 
       {/* 客资详情弹窗 */}
       <Modal
